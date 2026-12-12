@@ -161,6 +161,7 @@ Losses and risk measures share the input currency. Positive losses mean money lo
 - The synthetic BTC replay uses a 51,000 mark and returns 1,000 USD in unrealized profit.
 - The synthetic BTC/ETH selloff reduces P&L by 8 million USDC from baseline and breaches BTC maintenance. In the rally, BTC crosses into the 20× tier and requires 2.175 million USDC in maintenance.
 - The full local suite covers replay, isolated margin, stress scenarios, and SQLite restart recovery. Run it with `python -m pip install -e '.[service,test]'` followed by `python -m unittest discover -s tests -v`.
+- QR-006 measures SQLite ingestion, mark valuation, full replay, VaR/ES, and the loopback dashboard request. The [benchmark results](benchmarks/RESULTS.md) contain the raw samples, screenshots, and reproduction commands.
 
 ## Limits of this milestone
 
