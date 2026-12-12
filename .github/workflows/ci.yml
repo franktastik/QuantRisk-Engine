@@ -24,3 +24,15 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Run reproducible demonstration
         run: python -m quantrisk demo > demo.json
+      - name: Verify the containerized dashboard
+        run: |
+          docker compose config --quiet
+          docker compose up --build --wait --wait-timeout 60
+          python examples/dashboard_demo.py
+          curl -fsS http://127.0.0.1:8000/dashboard | grep 'Risk overview'
+          curl -fsS http://127.0.0.1:8000/dashboard-assets/dashboard.js >/dev/null
+          curl -fsS 'http://127.0.0.1:8000/dashboard/data?as_of_ms=1767269042000' | \
+            python -c 'import json, sys; data = json.load(sys.stdin); assert data["snapshot"]["usable_mark"]; assert len(data["marks"]) == 47'
+      - name: Stop the dashboard test container
+        if: always()
+        run: docker compose down --volumes

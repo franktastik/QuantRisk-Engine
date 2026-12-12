@@ -1,6 +1,32 @@
 # QuantRisk Engine
 
-A Python library, CLI, and local API for cryptocurrency portfolio risk monitoring. Replay recorded market data, serve persisted risk snapshots over HTTP, or stress isolated perpetual positions using a pinned Hyperliquid margin table.
+A Python library, CLI, and local dashboard for cryptocurrency portfolio risk monitoring. Replay recorded market data, inspect persisted risk snapshots, or stress isolated perpetual positions using a pinned Hyperliquid margin table.
+
+## Dashboard
+
+![QuantRisk dashboard showing a fresh synthetic BTC snapshot, mark history, risk limits, and operations metrics](screenshots/dashboard-overview.png)
+
+[Stale-mark alert](screenshots/dashboard-stale.png) · [Mobile feed-gap view](screenshots/dashboard-mobile-gap.png)
+
+The read-only dashboard at `/dashboard` shows equity, exposure, mark history, risk breaches, and feed status. The chart breaks across recorded gaps. Feed gaps and recoveries describe the selected recording up to the snapshot time. Import counters and calculation durations in `/metrics` describe the running service process.
+
+To try the screenshots' synthetic BTC example, start the API with a separate SQLite file.
+
+```bash
+python -m pip install -e '.[service]'
+QUANTRISK_DB=results/qr-005/dashboard-demo.sqlite3 \
+  python -m uvicorn quantrisk.service:create_app --factory --host 127.0.0.1 --port 8000
+```
+
+In another terminal, run `python examples/dashboard_demo.py` and open the printed URL. The snapshot selector switches between fresh data, a feed gap, and a stale mark. Open `http://127.0.0.1:8000/dashboard` for current-time valuation and automatic refresh.
+
+Docker Compose starts the same API and dashboard on localhost and stores SQLite state in a named volume.
+
+```bash
+docker compose up --build
+```
+
+Run the demo import against a fresh database. Use `docker compose down` to stop the service while retaining its SQLite data.
 
 ## Run locally
 
@@ -116,6 +142,7 @@ PYTHONPATH=src python3.12 -m quantrisk margin-meta --output hyperliquid-mainnet-
 - Public mark, oracle, and trade capture, plus offline replay through the isolated-position and risk-limit functions.
 - A local FastAPI service with SQLite position revisions, idempotent imports, and restart recovery.
 - Hyperliquid tiered maintenance, isolated liquidation boundaries, and multi-position stress analysis using pinned metadata.
+- A read-only dashboard with feed alerts, operation metrics, and a loopback-only Docker Compose setup.
 
 ## Example
 

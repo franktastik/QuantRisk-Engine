@@ -11,19 +11,24 @@ from typing import Annotated, Literal
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .controls import RiskBreach, RiskLimits
 from .margin import IsolatedPosition, PositionRisk
-from .market_data import MarketEvent
+from .market_data import MarketEvent, timestamp_ms
+from .operations import ServiceMetrics
+from .replay import ReplayTrace
 from .store import PortfolioStore, PositionRevision, RecordingImport, StateConflict
 
 DEFAULT_DB = "results/qr-003/portfolio.sqlite3"
 NDJSON = "application/x-ndjson"
 MAX_IMPORT_BYTES = 4 * 1024 * 1024
 _LOGGER = logging.getLogger(__name__)
+_DASHBOARD = Path(__file__).with_name("dashboard")
+_DEFAULT_LIMITS = RiskLimits()
 
 
 class PositionInput(BaseModel):
@@ -92,6 +97,13 @@ class RiskResponse(BaseModel):
     snapshot: RiskSnapshot
 
 
+class DashboardResponse(RiskResponse):
+    marks: list[tuple[int, float, bool]]
+    recovered_gaps: int
+    max_mark_age_seconds: float
+    max_leverage: float
+
+
 def _require_media_type(request: Request, media_type: str) -> None:
     actual = request.headers.get("content-type", "").partition(";")[0].strip().lower()
     if actual != media_type:
@@ -101,6 +113,7 @@ def _require_media_type(request: Request, media_type: str) -> None:
 def create_app(db_path: Path | None = None) -> FastAPI:
     """Uvicorn factory using QUANTRISK_DB or a project-local SQLite file."""
     store = PortfolioStore(db_path if db_path is not None else Path(os.environ.get("QUANTRISK_DB", DEFAULT_DB)))
+    metrics = ServiceMetrics()
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -109,6 +122,17 @@ def create_app(db_path: Path | None = None) -> FastAPI:
 
     app = FastAPI(title="QuantRisk Engine", version="1", lifespan=lifespan)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+    app.mount("/dashboard-assets", StaticFiles(directory=_DASHBOARD), name="dashboard-assets")
+
+    @app.get("/dashboard", include_in_schema=False)
+    def dashboard_page() -> FileResponse:
+        return FileResponse(_DASHBOARD / "index.html", headers={
+            "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'",
+        })
+
+    @app.get("/metrics")
+    def service_metrics() -> dict:
+        return metrics.snapshot()
 
     @app.exception_handler(sqlite3.Error)
     async def storage_error(_: Request, exc: sqlite3.Error) -> JSONResponse:
@@ -166,26 +190,60 @@ def create_app(db_path: Path | None = None) -> FastAPI:
                 raise HTTPException(413, "recording exceeds the 4 MiB import limit")
             body.extend(chunk)
         try:
-            return await run_in_threadpool(store.import_recording, body.decode("utf-8"))
+            imported = await run_in_threadpool(store.import_recording, body.decode("utf-8"))
         except StateConflict as exc:
+            metrics.failed("import_failures")
             raise HTTPException(409, str(exc)) from exc
         except ValueError as exc:
+            metrics.failed("import_failures")
             raise HTTPException(422, str(exc)) from exc
+        except sqlite3.Error:
+            metrics.failed("import_failures")
+            raise
+        metrics.imported(imported.records, imported.inserted)
+        return imported
+
+    def risk_snapshot(as_of_ms: int | None, limits: RiskLimits, trace: ReplayTrace | None = None) -> dict:
+        if as_of_ms is None:
+            as_of_ms = time.time_ns() // 1_000_000
+        start = time.perf_counter()
+        try:
+            timestamp_ms(as_of_ms, "as_of_ms")
+            result = store.risk(as_of_ms, limits, trace)
+        except ValueError as exc:
+            metrics.failed("risk_failures")
+            raise HTTPException(422, str(exc)) from exc
+        except sqlite3.Error:
+            metrics.failed("risk_failures")
+            raise
+        if result is None:
+            raise HTTPException(404, "position is not configured")
+        metrics.calculated((time.perf_counter() - start) * 1000)
+        revision, snapshot = result
+        return {"position_revision": revision, "snapshot": snapshot}
 
     @app.get("/risk", response_model=RiskResponse)
     def get_risk(
         as_of_ms: int | None = None,
-        max_mark_age_seconds: float = RiskLimits().max_mark_age_seconds,
-        max_leverage: float = RiskLimits().max_leverage,
+        max_mark_age_seconds: float = _DEFAULT_LIMITS.max_mark_age_seconds,
+        max_leverage: float = _DEFAULT_LIMITS.max_leverage,
     ) -> dict:
-        as_of_ms = time.time_ns() // 1_000_000 if as_of_ms is None else as_of_ms
         try:
-            result = store.risk(as_of_ms, RiskLimits(max_leverage, max_mark_age_seconds))
+            limits = RiskLimits(max_leverage, max_mark_age_seconds)
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
-        if result is None:
-            raise HTTPException(404, "position is not configured")
-        revision, snapshot = result
-        return {"position_revision": revision, "snapshot": snapshot}
+        return risk_snapshot(as_of_ms, limits)
+
+    @app.get("/dashboard/data", response_model=DashboardResponse)
+    def dashboard_data(response: Response, as_of_ms: int | None = None) -> dict:
+        response.headers["Cache-Control"] = "no-store"
+        trace = ReplayTrace()
+        return {
+            **risk_snapshot(as_of_ms, _DEFAULT_LIMITS, trace),
+            "marks": list(trace.marks),
+            "recovered_gaps": trace.recoveries,
+            "max_mark_age_seconds": _DEFAULT_LIMITS.max_mark_age_seconds,
+            "max_leverage": _DEFAULT_LIMITS.max_leverage,
+        }
 
     return app

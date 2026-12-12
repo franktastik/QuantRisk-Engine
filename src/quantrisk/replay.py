@@ -1,11 +1,18 @@
 """Deterministic mark-to-market and risk controls over a recorded feed."""
 
+from collections import deque
 from collections.abc import Iterable
-from dataclasses import asdict
+from dataclasses import asdict, dataclass, field
 
 from .controls import RiskBreach, RiskLimits, evaluate_limits
 from .margin import IsolatedPosition, evaluate_position
 from .market_data import PRICE_KINDS, MarketEvent, as_datetime, read_events, timestamp_ms
+
+
+@dataclass
+class ReplayTrace:
+    marks: deque[tuple[int, float, bool]] = field(default_factory=lambda: deque(maxlen=120))
+    recoveries: int = 0
 
 
 def _position_risk(
@@ -47,6 +54,7 @@ def _position_risk(
 def replay_report(
     recording: Iterable[str], position: IsolatedPosition, *, as_of_ms: int | None = None,
     limits: RiskLimits = RiskLimits(),
+    trace: ReplayTrace | None = None,
 ) -> dict:
     """Use recorded receipt order and an explicit or log-derived snapshot time."""
     if as_of_ms is not None:
@@ -87,6 +95,9 @@ def replay_report(
         latest[event.kind] = event
         counts["applied_prices"] += 1
         if event.kind == "mark":
+            if trace is not None:
+                trace.marks.append((event.received_at_ms, event.price, gap_since_mark))
+                trace.recoveries += int(gap_since_mark)
             gap_since_mark = False
 
     if as_of_ms is None:

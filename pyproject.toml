@@ -21,3 +21,6 @@ quantrisk = "quantrisk.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+quantrisk = ["dashboard/*.html", "dashboard/*.css", "dashboard/*.js"]

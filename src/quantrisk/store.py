@@ -12,7 +12,7 @@ from pathlib import Path
 from .controls import RiskLimits
 from .margin import IsolatedPosition
 from .market_data import market_symbol, read_events, write_event
-from .replay import replay_report
+from .replay import ReplayTrace, replay_report
 
 _SCHEMA_VERSION = 1
 _LATEST_POSITION = "SELECT revision, payload FROM positions ORDER BY revision DESC LIMIT 1"
@@ -141,7 +141,7 @@ class PortfolioStore:
             )
         return RecordingImport(fingerprint, count, inserted=True)
 
-    def risk(self, as_of_ms: int, limits: RiskLimits) -> tuple[int, dict] | None:
+    def risk(self, as_of_ms: int, limits: RiskLimits, trace: ReplayTrace | None = None) -> tuple[int, dict] | None:
         with self._transaction() as db:
             row = db.execute(_LATEST_POSITION).fetchone()
             if row is None:
@@ -149,4 +149,4 @@ class PortfolioStore:
             position = IsolatedPosition(**json.loads(row[1]))
             recordings = db.execute("SELECT ndjson FROM recordings ORDER BY sequence")
             lines = (line for (recording,) in recordings for line in io.StringIO(recording))
-            return row[0], replay_report(lines, position, as_of_ms=as_of_ms, limits=limits)
+            return row[0], replay_report(lines, position, as_of_ms=as_of_ms, limits=limits, trace=trace)

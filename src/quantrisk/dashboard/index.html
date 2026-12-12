@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Risk overview · QuantRisk</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/dashboard-assets/dashboard.css">
+  <script type="module" src="/dashboard-assets/dashboard.js"></script>
+</head>
+<body>
+  <a class="skip" href="#overview">Skip to overview</a>
+  <aside class="rail">
+    <a class="brand" href="#overview"><span class="brand-icon" aria-hidden="true">Q</span>QuantRisk</a>
+    <nav aria-label="Dashboard">
+      <a class="nav-link" href="#overview" aria-current="location"><span aria-hidden="true">◫</span> Overview</a>
+      <a class="nav-link" href="#market"><span aria-hidden="true">⌁</span> Market feed</a>
+      <a class="nav-link" href="#operations"><span aria-hidden="true">◉</span> Operations</a>
+    </nav>
+    <div class="rail-foot"><span class="dot" id="service-dot"></span><span id="service-status">Connecting to API</span></div>
+  </aside>
+  <main id="overview">
+    <header class="topbar"><span>Risk monitor</span><a href="/docs">API reference <span aria-hidden="true">↗</span></a></header>
+    <div class="workspace">
+      <div class="page-heading">
+        <div>
+          <div class="heading-meta"><span id="source">Local recording</span><span id="as-of"></span></div>
+          <h1>Risk overview</h1>
+        </div>
+        <div class="actions">
+          <label id="preset-label" hidden>Snapshot
+            <select id="preset">
+              <option value="fresh">Fresh replay</option>
+              <option value="gap">Feed gap</option>
+              <option value="stale">Stale mark</option>
+            </select>
+          </label>
+          <button type="button" id="refresh"><span aria-hidden="true">↻</span> Refresh</button>
+        </div>
+      </div>
+      <p class="notice" id="notice" role="status">Loading the risk snapshot…</p>
+      <div id="snapshot" hidden>
+        <section class="kpis" aria-label="Position valuation">
+          <article class="card kpi"><span>Equity</span><strong id="equity">—</strong><small id="revision">—</small></article>
+          <article class="card kpi"><span>Gross exposure</span><strong id="exposure">—</strong><small id="position">—</small></article>
+          <article class="card kpi"><span>Unrealized P&amp;L</span><strong id="pnl">—</strong><small>Since entry</small></article>
+          <article class="card kpi"><span>Maintenance margin</span><strong id="margin">—</strong><small>Constant-rate isolated model</small></article>
+        </section>
+        <div class="panel-grid" id="market">
+          <figure class="card chart-panel">
+            <figcaption class="card-heading"><div><h2>Mark history</h2><p id="chart-subtitle">Recorded mark prices</p></div><span class="legend"><i></i> Mark price</span></figcaption>
+            <div class="chart-frame">
+              <canvas id="chart" role="img" aria-label="Recorded mark prices"></canvas>
+              <p id="chart-empty" hidden>No mark prices in this snapshot.</p>
+            </div>
+          </figure>
+          <section class="card feed-panel" aria-labelledby="feed-heading">
+            <div class="card-heading"><h2 id="feed-heading">Market feed</h2><span class="status" id="feed-status"></span></div>
+            <div class="feed-mark"><span id="mark-symbol">Mark price</span><strong id="mark-price">—</strong></div>
+            <dl class="rows">
+              <div><dt>Oracle price</dt><dd id="oracle">—</dd></div>
+              <div><dt>Last trade</dt><dd id="trade">—</dd></div>
+              <div><dt>Mark age</dt><dd id="mark-age">—</dd></div>
+              <div><dt>Stale after</dt><dd id="stale-after">—</dd></div>
+            </dl>
+          </section>
+        </div>
+        <div class="panel-grid bottom-grid" id="operations">
+          <section class="card" aria-labelledby="limits-heading">
+            <div class="card-heading"><h2 id="limits-heading">Risk limits</h2><p id="limit-summary"></p></div>
+            <p id="leverage" class="limit-line"></p>
+            <ul id="limits" class="limit-list"></ul>
+          </section>
+          <section class="card" aria-labelledby="operations-heading">
+            <div class="card-heading"><h2 id="operations-heading">Operations</h2><a href="/metrics">Metrics <span aria-hidden="true">↗</span></a></div>
+            <dl class="rows ops">
+              <div><dt>Prices applied</dt><dd id="applied">—</dd></div>
+              <div><dt>Feed gaps / recoveries</dt><dd id="gaps">—</dd></div>
+              <div><dt>Last calculation</dt><dd id="last-calc">—</dd></div>
+              <div><dt>Imported records <small>(process)</small></dt><dd id="imported">—</dd></div>
+            </dl>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

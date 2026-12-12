@@ -172,3 +172,44 @@ class PortfolioServiceTests(unittest.TestCase):
             self.assertEqual(names, [("original",)])
         finally:
             connection.close()
+
+    def test_dashboard_returns_the_replay_snapshot_and_mark_recoveries(self):
+        with self.client() as client:
+            page = client.get("/dashboard")
+            self.assertEqual(page.status_code, 200)
+            self.assertIn("Risk overview", page.text)
+            self.assertIn("frame-ancestors 'none'", page.headers["Content-Security-Policy"])
+            for asset in ("dashboard.css", "dashboard.js", "chart.js"):
+                self.assertEqual(client.get(f"/dashboard-assets/{asset}").status_code, 200)
+            self.assertEqual(client.get("/dashboard/data").status_code, 404)
+            self.assertEqual(self.put(client).status_code, 200)
+            self.assertEqual(self.upload(client).status_code, 200)
+
+            for offset, state, recoveries, marks in (
+                (20_000, "fresh", 0, [[BASE_MS + 10_000, 51_000, False]]),
+                (27_000, "awaiting_mark", 0, [[BASE_MS + 10_000, 51_000, False]]),
+                (61_000, "stale", 1, [[BASE_MS + 10_000, 51_000, False], [BASE_MS + 30_000, 51_000, True]]),
+            ):
+                with self.subTest(state=state):
+                    response = client.get("/dashboard/data", params={"as_of_ms": BASE_MS + offset})
+                    self.assertEqual(response.headers["Cache-Control"], "no-store")
+                    dashboard = response.json()
+                    self.assertEqual(dashboard["snapshot"], self.risk(client, offset)["snapshot"])
+                    self.assertEqual(dashboard["snapshot"]["mark_freshness"], state)
+                    self.assertEqual(dashboard["marks"], marks)
+                    self.assertEqual(dashboard["recovered_gaps"], recoveries)
+
+    def test_operations_counters_distinguish_commits_retries_and_failures(self):
+        with self.client() as client:
+            self.assertEqual(self.put(client).status_code, 200)
+            self.assertEqual(self.upload(client).status_code, 200)
+            self.assertEqual(self.upload(client).status_code, 200)
+            self.assertEqual(self.upload(client, b"wrong\n").status_code, 422)
+            self.assertEqual(client.get("/dashboard/data", params={"as_of_ms": -1}).status_code, 422)
+            self.risk(client, 20_000)
+            metrics = client.get("/metrics").json()
+            self.assertGreater(metrics.pop("last_calculation_ms"), 0)
+            self.assertEqual(metrics, {
+                "imported_batches": 1, "imported_records": 10, "duplicate_batches": 1,
+                "import_failures": 1, "risk_calculations": 1, "risk_failures": 1,
+            })
