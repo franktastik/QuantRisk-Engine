@@ -1,0 +1,10 @@
+{"schema_version":1,"source":"synthetic","symbol":"BTC","kind":"mark","received_at_ms":1767268810000,"exchange_time_ms":null,"trade_id":null,"price":51000}
+{"schema_version":1,"source":"synthetic","symbol":"BTC","kind":"oracle","received_at_ms":1767268810000,"exchange_time_ms":null,"trade_id":null,"price":50975}
+{"schema_version":1,"source":"synthetic","symbol":"BTC","kind":"trade","received_at_ms":1767268810000,"exchange_time_ms":1767268809900,"trade_id":1,"price":51100}
+{"schema_version":1,"source":"synthetic","symbol":"BTC","kind":"trade","received_at_ms":1767268812500,"exchange_time_ms":1767268812000,"trade_id":2,"price":51200}
+{"schema_version":1,"source":"synthetic","symbol":"BTC","kind":"trade","received_at_ms":1767268813000,"exchange_time_ms":1767268812000,"trade_id":2,"price":51200}
+{"schema_version":1,"source":"synthetic","symbol":"BTC","kind":"trade","received_at_ms":1767268814000,"exchange_time_ms":1767268808000,"trade_id":3,"price":50000}
+{"schema_version":1,"source":"synthetic","symbol":"BTC","kind":"disconnect","received_at_ms":1767268825000,"exchange_time_ms":null,"trade_id":null,"price":null}
+{"schema_version":1,"source":"synthetic","symbol":"BTC","kind":"trade","received_at_ms":1767268827000,"exchange_time_ms":1767268826000,"trade_id":4,"price":51250}
+{"schema_version":1,"source":"synthetic","symbol":"BTC","kind":"mark","received_at_ms":1767268830000,"exchange_time_ms":null,"trade_id":null,"price":51000}
+{"schema_version":1,"source":"synthetic","symbol":"BTC","kind":"oracle","received_at_ms":1767268830000,"exchange_time_ms":null,"trade_id":null,"price":50980}

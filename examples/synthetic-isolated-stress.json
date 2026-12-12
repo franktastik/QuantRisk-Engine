@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "positions": [
+    {"symbol": "BTC", "quantity": "3000", "entry_price": "50000", "collateral": "4000000", "funding_paid": "2000", "fees_paid": "1000"},
+    {"symbol": "ETH", "quantity": "-10000", "entry_price": "3750", "collateral": "6000000", "funding_paid": "-1000"}
+  ],
+  "base_marks": {"BTC": "50000", "ETH": "3500"},
+  "scenarios": [
+    {"name": "Broad selloff", "returns": {"BTC": "-0.10", "ETH": "-0.20"}},
+    {"name": "Rally across BTC tier", "returns": {"BTC": "0.08", "ETH": "0.15"}}
+  ]
+}

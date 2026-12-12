@@ -1,0 +1,18 @@
+{
+  "tier_source": "https://hyperliquid.gitbook.io/hyperliquid-docs/trading/margin-tiers",
+  "tier_basis": "Expected maintenance computed by independently summing disjoint notional bands at the published rates.",
+  "tier_cases": [
+    {"symbol": "BTC", "notional": "149999999", "max_leverage": 40, "maintenance": "1874999.9875"},
+    {"symbol": "BTC", "notional": "150000000", "max_leverage": 40, "maintenance": "1875000"},
+    {"symbol": "BTC", "notional": "150000001", "max_leverage": 20, "maintenance": "1875000.025"},
+    {"symbol": "ETH", "notional": "100000030", "max_leverage": 15, "maintenance": "2000001"},
+    {"symbol": "SOL", "notional": "70000020", "max_leverage": 10, "maintenance": "1750001"}
+  ],
+  "isolated_example_source": "https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/info-endpoint/perpetuals#retrieve-users-perpetuals-account-summary",
+  "isolated_example_basis": "Published clearinghouseState example at its historical 50x asset maximum. This uses the reported isolated USD cash, size and position value to reconstruct the mark and effective entry collateral.",
+  "isolated_example": {
+    "coin": "ETH", "entryPx": "2986.3", "rawUsd": "-95.059824", "szi": "0.0335",
+    "maxLeverage": 50, "positionValue": "100.02765", "marginUsed": "4.967826",
+    "unrealizedPnl": "-0.0134", "liquidationPx": "2866.26936529"
+  }
+}

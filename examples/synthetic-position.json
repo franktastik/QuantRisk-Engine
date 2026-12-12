@@ -1,0 +1,7 @@
+{
+  "symbol": "BTC",
+  "quantity": 1,
+  "entry_price": 50000,
+  "collateral": 15000,
+  "maintenance_rate": 0.01
+}

@@ -1,0 +1,63 @@
+{
+  "schema_version": "0.1",
+  "data_kind": "synthetic",
+  "seed": 20261204,
+  "as_of": "2026-01-01T00:00:00+00:00",
+  "units": {
+    "money": "USD",
+    "returns": "decimal",
+    "horizon": "one synthetic scenario step"
+  },
+  "scenario_portfolio": {
+    "assets": [
+      "BTC",
+      "ETH",
+      "SOL"
+    ],
+    "signed_exposures": [
+      45000.0,
+      -6000.0,
+      4000.0
+    ],
+    "historical": {
+      "var": 2029.6914012762659,
+      "expected_shortfall": 2428.4567716849424,
+      "confidence": 0.99,
+      "observations": 512
+    },
+    "normal": {
+      "var": 2101.850504843033,
+      "expected_shortfall": 2420.060247918074,
+      "confidence": 0.99,
+      "observations": 512
+    }
+  },
+  "separate_isolated_position_example": {
+    "symbol": "BTC",
+    "quantity": 0.5,
+    "mark_price": 90000.0,
+    "signed_exposure": 45000.0,
+    "unrealized_pnl": -5000.0,
+    "equity": 9940.0,
+    "maintenance_required": 450.0,
+    "margin_utilization": 0.04527162977867203,
+    "leverage": 4.527162977867203,
+    "liquidation_price": 70828.28282828283,
+    "liquidation_regime": "finite_boundary",
+    "margin_breached": false
+  },
+  "isolated_position_limit_breaches": [
+    {
+      "code": "LEVERAGE_LIMIT",
+      "severity": "halt",
+      "message": "Gross exposure/equity exceeds the leverage limit."
+    }
+  ],
+  "limitations": [
+    "All prices and returns are synthetic; this is not market evidence.",
+    "Scenario P&L is linear with fixed exposures, excluding fees and funding.",
+    "The isolated example uses constant-rate maintenance, not exchange tiers or cross margin.",
+    "The scenario portfolio and isolated example are separate demonstrations.",
+    "Risk-limit decisions do not submit or cancel orders."
+  ]
+}
