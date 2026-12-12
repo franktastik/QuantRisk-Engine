@@ -105,7 +105,10 @@ async function load() {
       showNotice("No position configured. Add a position and import a market recording through the API.");
       return;
     }
-    if (!response.ok) throw new Error(response.status === 422 ? "This snapshot time is invalid." : "Risk data is unavailable.");
+    if (!response.ok) {
+      const problem = await response.json().catch(() => null);
+      throw new Error(typeof problem?.detail === "string" ? problem.detail : "Risk data is unavailable. Use Refresh to retry.");
+    }
     const data = await response.json();
     const operations = await fetch("/metrics", options)
       .then((result) => result.ok ? result.json() : null)
